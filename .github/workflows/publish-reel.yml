@@ -1,0 +1,58 @@
+# 릴스 렌더링 → 공개 주소에 올리기 → 인스타그램 게시
+# GitHub 저장소의 Actions 탭에서 "Run workflow"를 눌러 실행한다 (이 PC는 꺼져 있어도 된다).
+# 필요한 Secrets: IG_USER_ID, IG_ACCESS_TOKEN
+name: Publish reel
+
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: 'Remotion 컴포지션 ID'
+        default: 'AutoScalingMe'
+      slug:
+        description: 'content/ 아래 폴더 이름 (캡션 위치)'
+        default: 'auto-scaling'
+      dry_run:
+        description: '확인만 하고 게시하지 않기'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # 릴리스에 영상 파일을 올리기 위해
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 한글 폰트 설치
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+
+      - run: npm ci
+
+      - name: 렌더링
+        run: npx remotion render src/index.ts ${{ inputs.composition }} out/${{ inputs.slug }}.mp4
+
+      - name: 영상을 공개 주소에 올리기 (GitHub Release)
+        id: upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="reel-${{ inputs.slug }}-${{ github.run_number }}"
+          gh release create "$TAG" "out/${{ inputs.slug }}.mp4" --title "$TAG" --notes "자동 렌더링"
+          echo "url=https://github.com/${{ github.repository }}/releases/download/$TAG/${{ inputs.slug }}.mp4" >> "$GITHUB_OUTPUT"
+
+      - name: 인스타그램 게시
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          VIDEO_URL: ${{ steps.upload.outputs.url }}
+          CAPTION_FILE: content/${{ inputs.slug }}/caption.txt
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: node scripts/publish-reel.mjs
