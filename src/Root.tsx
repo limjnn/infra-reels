@@ -4,6 +4,7 @@ import { AutoScaling } from './AutoScaling/AutoScaling';
 import { AutoScalingVO, MY_VO, TTS_VO } from './AutoScaling/AutoScalingVO';
 import { DURATION, FPS } from './AutoScaling/sim';
 import { Logo } from './Logo';
+import { Banner } from './Banner';
 import { LoadBalancer } from './LoadBalancer/LoadBalancer';
 import { DURATION as LB_DURATION } from './LoadBalancer/sim';
 import { MY_LB, LoadBalancerVO } from './LoadBalancer/LoadBalancerVO';
@@ -65,5 +66,7 @@ export const Root: React.FC = () => (
     ))}
     {/* 프로필 로고: npx remotion still src/index.ts Logo out/logo.png */}
     <Composition id="Logo" component={Logo} durationInFrames={1} fps={FPS} width={1080} height={1080} />
+    {/* 유튜브 배너: npx remotion still src/index.ts Banner out/banner.png */}
+    <Composition id="Banner" component={Banner} durationInFrames={1} fps={FPS} width={2048} height={1152} />
   </>
 );
